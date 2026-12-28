@@ -46,7 +46,11 @@ nav button{font-size:11.5px;border-radius:99px}nav .plus{flex:0 0 48px;height:48
 .eye{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;background:#fff2;color:#fff;display:grid;place-items:center}
 .ic,.ic.g{background:var(--l);color:var(--t)}
 nav .plus,form button:not([formnovalidate]):not(.eye){background:var(--p)}nav button svg{vertical-align:middle}
-.bdg{position:relative;width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;overflow:hidden}.bdg{border-radius:13px}.bdg img{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:4px;object-fit:contain;background:#fff}
+.bdg{position:relative;width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;overflow:hidden}.bdg{border-radius:13px}.bdg img{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:4px;object-fit:contain}
+.addbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin-top:10px;background:transparent;color:var(--p);border:1.5px dashed var(--p);border-radius:16px;font-size:15px}
+.addbtn i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--p);color:#fff;font-style:normal;font-size:18px;line-height:1}
+.addbtn:active{background:var(--l)}
+button[data-check]{display:block;margin:6px 0 2px auto;min-height:36px;padding:6px 14px;border-radius:99px;background:var(--l);color:var(--t);font-size:13px}
 </style>
 <header><strong>Buddgt</strong><button id="theme" aria-label="Ganti tema">🌓</button></header><main id="app">Memuat…</main><nav id="nav"></nav><dialog id="dlg"></dialog>
 <script>
@@ -112,13 +116,13 @@ function quick(s){if(!D.wallets.length)return alert("Buat dompet dulu.");
  for(const p of s.replace(/(semua )?pake .*$/i,"").split(/,\s+/)){const m=p.match(/(.+?)\s+([\d.,]+)\s*(k|rb|jt)?\s*$/i);if(!m)continue;
   const u=(m[3]||"").toLowerCase(),a=u?parseFloat(m[2].replace(",","."))*(u=="jt"?1e6:1e3):+m[2].replace(/\./g,"").replace(",",".");
   addDoc(col("tx"),{type:"out",note:m[1].trim(),amount:a,date:today(),wallet:w.id,to:"",pending:true,category:ok().find(t=>(t.note||"").toLowerCase()==m[1].trim().toLowerCase())?.category||""})}}
-const add=(c,l)=>`<button data-add="${c}">+ ${l}</button>`;
+const add=(c,l)=>`<button class="addbtn" data-add="${c}"><i>+</i>Tambah ${l}</button>`;
 let mon=today().slice(0,7),find="",fw="";
 const of=m=>ok().filter(t=>!t.adj&&t.date.startsWith(m)),tot=(a,ty)=>sum(a.filter(t=>t.type==ty),t=>+t.amount);
 // logo diambil langsung dari Wikimedia Commons; urutan penting (yang lebih khusus dulu)
 const LOGO=[[/bcasyariah/,"BCA Syariah.svg"],[/^blu|bcadigital/,"BCA Digital logo.svg"],[/bca/,"Bank Central Asia.svg"],[/mandiri|livin/,"Bank Mandiri logo 2016.svg"],[/bni|wondr/,"Bank Negara Indonesia logo (2004).svg"],[/bri(?!.*syariah)/,"BRI 2025.svg"],[/jago/,"Logo-jago.svg"],[/permata/,"Permata Bank (2024).svg"],[/panin/,"Logo Panin Bank.svg"],[/muamalat/,"Muamalat Logo.png"],[/mega/,"Bank Mega 2013.svg"],[/jakarta|bankdki/,"Bank Jakarta.svg"]];
 const badge=n=>{const w=String(n).trim().split(/\s+/),h=[...String(n).toLowerCase()].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7),f=LOGO.find(([r])=>r.test(String(n).toLowerCase().replace(/[^a-z0-9]/g,"")));
- return `<span class="bdg" style="background:hsl(${h} 55% 36%)">${esc((w.length>1?w[0][0]+w[1][0]:w[0].slice(0,2)).toUpperCase())}${f?`<img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f[1])}?width=120" alt="" onerror="this.remove()">`:""}</span>`};
+ return `<span class="bdg" style="background:hsl(${h} 55% 36%)">${esc((w.length>1?w[0][0]+w[1][0]:w[0].slice(0,2)).toUpperCase())}${f?`<img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f[1])}?width=120" alt="" onload="this.style.background='#fff'" onerror="this.remove()">`:""}</span>`};
 const item=(c,id,ic,l,sub,v,x="")=>`<div class="row" data-edit="${c}:${id}">${c=="wallets"?badge(l):`<span class="ic">${esc(ic)}</span>`}<div style="flex:1">${esc(l)}<br><small>${esc(sub)}</small>${x}</div><b>${v}</b></div>`;
 const ring=(p,l)=>`<div class="ring" style="background:conic-gradient(var(--p) ${p}%,var(--l) 0)"><span>${l??Math.round(p)+"%"}</span></div>`;
 const head=(t,sub)=>`<h2 style="margin-bottom:0">${t}</h2><small>${sub}</small>`;
