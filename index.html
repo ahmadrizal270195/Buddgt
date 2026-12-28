@@ -1,4 +1,5 @@
 <!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f5f56"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Buddgt</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
 :root{--bg:#f3f6f5;--c:#fff;--t:#14201e;--m:#667571;--p:#0f5f56;--l:#dcefe9;--r:#b42318}
 :root[data-theme=dark]{--bg:#0f1716;--c:#19241f;--t:#eaf2ef;--m:#93a39f;--p:#2a9d8f;--l:#213a35;--r:#ff8a80;color-scheme:dark}
@@ -26,8 +27,22 @@ dialog{margin:auto auto 0;width:100%;max-width:520px;max-height:88dvh;box-sizing
 dialog input[data-money]{font-size:28px;font-weight:700}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.chips input{position:absolute;opacity:0;width:1px}
 .chips span{display:block;padding:9px 12px;border:1px solid var(--l);border-radius:99px}.chips :checked+span{background:var(--p);color:#fff}.chips :focus-visible+span{outline:2px solid var(--t)}
 .act{position:sticky;bottom:-18px;background:var(--c);padding:8px 0;display:flex;gap:8px}.act button{flex:1}
+
+body{font:500 14px/1.4 Figtree,system-ui,sans-serif;letter-spacing:0;-webkit-text-size-adjust:100%}button,input,select{font-family:inherit}input,select{font-size:16px}
+button{font-size:14px;font-weight:600;border-radius:12px}b{font-weight:700}small{font-size:12.5px;font-weight:500}
+h2{font-size:22px;line-height:1.25;margin:4px 0 0!important;font-weight:700}h2+small{display:block;font-size:14px;margin-bottom:14px}
+header{position:sticky;top:0;z-index:5;align-items:center;margin:calc(-12px - env(safe-area-inset-top)) -16px 14px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--l)}
+header strong{margin-right:auto;font-size:21px;font-weight:700}header button{width:36px;height:36px;min-height:36px}
+.k{border-radius:22px;padding:16px;margin:12px 0}.k>b{font-size:17px}
+.hero{border-radius:22px;padding:20px 22px}.hero small{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}.big{font-size:30px;line-height:1.3}
+.two small{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}.two b{font-size:15px}
+.row{padding:11px 0;font-size:14.5px}.row:last-child{border-bottom:0}.row small{font-size:12.5px}
+.ic{width:46px;height:46px;font-size:21px}.menu{font-size:12px;row-gap:16px}.menu .ic{margin-bottom:6px}
+.bar{height:6px}.cal{gap:4px;font-size:11px}.cal div{min-height:40px;border-radius:9px}.cal small{font-size:11px;text-align:center}
+nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:496px;margin:auto;padding:7px;border-radius:99px;box-shadow:0 4px 20px #0003;align-items:center}
+nav button{font-size:11.5px;border-radius:99px}nav .plus{flex:0 0 48px;height:48px;border-radius:16px;padding:0;font-size:26px}
 </style>
-<header><button id="eye" aria-label="Sembunyikan saldo">👁️</button><button id="theme" aria-label="Ganti tema">🌓</button></header><main id="app">Memuat…</main><nav id="nav"></nav><dialog id="dlg"></dialog>
+<header><strong>Buddgt</strong><button id="eye" aria-label="Sembunyikan saldo">👁️</button><button id="theme" aria-label="Ganti tema">🌓</button></header><main id="app">Memuat…</main><nav id="nav"></nav><dialog id="dlg"></dialog>
 <script>
 function fail(m){const a=document.getElementById("app");if(a.textContent.startsWith("Memuat"))a.textContent=m}
 if(location.protocol=="file:")fail("Halaman ini tidak bisa dibuka langsung dari file. Buka lewat alamat Vercel.");
