@@ -51,8 +51,10 @@ nav .plus,form button:not([formnovalidate]):not(.eye){background:var(--p)}nav bu
 .addbtn i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--p);color:#fff;font-style:normal;font-size:18px;line-height:1}
 .addbtn:active{background:var(--l)}
 button[data-check]{display:block;margin:6px 0 2px auto;min-height:36px;padding:6px 14px;border-radius:99px;background:var(--l);color:var(--t);font-size:13px}
+#books{display:flex;gap:4px;padding:4px;background:var(--c);border-radius:99px;margin-bottom:12px}#books[hidden]{display:none}
+#books button{flex:1;background:transparent;color:var(--m);border-radius:99px;min-height:40px}#books button.on{background:var(--p);color:#fff}
 </style>
-<header><strong>Buddgt</strong><button id="theme" aria-label="Ganti tema">🌓</button></header><main id="app">Memuat…</main><nav id="nav"></nav><dialog id="dlg"></dialog>
+<header><strong>Buddgt</strong><button id="theme" aria-label="Ganti tema">🌓</button></header><div id="books" hidden><button data-book="me">🔒 Pribadi</button><button data-book="shared">👨‍👩‍👧 Bersama</button></div><main id="app">Memuat…</main><nav id="nav"></nav><dialog id="dlg"></dialog>
 <script>
 function fail(m){const a=document.getElementById("app");if(a.textContent.startsWith("Memuat"))a.textContent=m}
 if(location.protocol=="file:")fail("Halaman ini tidak bisa dibuka langsung dari file. Buka lewat alamat Vercel.");
@@ -71,7 +73,8 @@ const today=()=>new Date().toLocaleDateString("sv");
 if(Object.values(config).some(v=>!v||v.startsWith("ISI")))stop("Config Firebase belum diisi atau tidak lengkap. Isi firebase-config.js (apiKey, authDomain, projectId, appId), commit ke GitHub, lalu tunggu Vercel selesai deploy.");
 const fb=initializeApp(config),auth=getAuth(fb),db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 const D={wallets:[],categories:[],tx:[],goals:[],assets:[],invest:[],debts:[]};let uid,tab="home",unsub=[];
-const col=n=>collection(db,"users",uid,n);
+let book="me";
+const col=n=>book=="shared"?collection(db,"shared","keluarga",n):collection(db,"users",uid,n);
 const bar=(a,b)=>`<div class="bar"><i style="width:${b?Math.max(0,Math.min(100,a/b*100)):0}%"></i></div>`;
 const row=(c,id,l,sub,v,x="")=>`<div class="row" data-edit="${c}:${id}"><div style="flex:1">${esc(l)}<br><small>${esc(sub)}</small>${x}</div><b>${v}</b></div>`;
 const ok=()=>D.tx.filter(t=>!t.pending);
@@ -110,12 +113,12 @@ function form(c,id,pre={}){const v={date:today(),...D[c].find(x=>x.id==id),...pr
   for(const [k,,t] of fields(c))if(t=="number")o[k]=num(o[k]);
   if(c=="tx")o.category=o.category||"";
   if(c=="tx"&&(!o.wallet||(o.type=="move"&&(!o.to||o.to==o.wallet))))return alert("Lengkapi dompet asal/tujuan.");
-  if(id){const {id:_,...old}=D[c].find(x=>x.id==id)||{};setDoc(doc(col(c),id),{...old,...o,...(c=="tx"?{pending:false}:{})})}else addDoc(col(c),o)};d.showModal()}
+  if(id){const {id:_,...old}=D[c].find(x=>x.id==id)||{};setDoc(doc(col(c),id),{...old,...o,...(c=="tx"?{pending:false}:{})})}else addDoc(col(c),c=="tx"&&book=="shared"?{...o,by:auth.currentUser.displayName||""}:o)};d.showModal()}
 function quick(s){if(!D.wallets.length)return alert("Buat dompet dulu.");
  const w=D.wallets.find(w=>s.toLowerCase().includes("pake "+w.name.toLowerCase()))||D.wallets[0];
  for(const p of s.replace(/(semua )?pake .*$/i,"").split(/,\s+/)){const m=p.match(/(.+?)\s+([\d.,]+)\s*(k|rb|jt)?\s*$/i);if(!m)continue;
   const u=(m[3]||"").toLowerCase(),a=u?parseFloat(m[2].replace(",","."))*(u=="jt"?1e6:1e3):+m[2].replace(/\./g,"").replace(",",".");
-  addDoc(col("tx"),{type:"out",note:m[1].trim(),amount:a,date:today(),wallet:w.id,to:"",pending:true,category:ok().find(t=>(t.note||"").toLowerCase()==m[1].trim().toLowerCase())?.category||""})}}
+  addDoc(col("tx"),{type:"out",note:m[1].trim(),amount:a,date:today(),wallet:w.id,to:"",pending:true,...(book=="shared"?{by:auth.currentUser.displayName||""}:{}),category:ok().find(t=>(t.note||"").toLowerCase()==m[1].trim().toLowerCase())?.category||""})}}
 const add=(c,l)=>`<button class="addbtn" data-add="${c}"><i>+</i>Tambah ${l}</button>`;
 let mon=today().slice(0,7),find="",fw="";
 const of=m=>ok().filter(t=>!t.adj&&t.date.startsWith(m)),tot=(a,ty)=>sum(a.filter(t=>t.type==ty),t=>+t.amount);
@@ -136,7 +139,7 @@ const short=n=>{const a=Math.abs(n);return (n<0?"-":"+")+(a>=1e6?(a/1e6).toFixed
 let ft="",fc="",sel=null;
 function txList(){const d=new Date(),lm=new Date(d.getFullYear(),d.getMonth()-1,1).toLocaleDateString("sv").slice(0,7),w7=new Date(Date.now()-6*864e5).toLocaleDateString("sv");
  const a=ok().filter(t=>(!fw||t.wallet==fw||t.to==fw)&&(!fc||t.category==fc)&&(!ft||(ft=="7"?t.date>=w7:t.date.startsWith(ft=="m"?today().slice(0,7):lm)))&&((t.note||"")+" "+(t.tags||"")).toLowerCase().includes(find.toLowerCase())).sort((x,y)=>y.date.localeCompare(x.date));
- return [...new Set(a.map(t=>t.date))].map(d=>{const l=a.filter(t=>t.date==d);return `<div class="k"><div class="row"><b>${d==today()?"Hari ini":new Date(d+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short"})}</b><small>${rp(tot(l,"in")-tot(l,"out"))}</small></div>${l.map(t=>{const c=D.categories.find(c=>c.id==t.category);const r=item("tx",t.id,t.type=="move"?"🔁":t.type=="in"?"💰":c?.icon||"🧾",t.note||"(tanpa catatan)",`${t.type=="move"?"→ "+nm("wallets",t.to):c?.name||"Tanpa kategori"} · ${nm("wallets",t.wallet)}`,(t.type=="in"?"+":t.type=="out"?"-":"")+rp(t.amount),t.tags?`<br><small>#${esc(t.tags)}</small>`:"");return sel?`<label class="row"><input type="checkbox" data-sel="${t.id}" ${sel.has(t.id)?"checked":""}><div style="flex:1;pointer-events:none">${r}</div></label>`:r}).join("")}</div>`}).join("")||'<div class="k"><small>Tidak ada transaksi.</small></div>'}
+ return [...new Set(a.map(t=>t.date))].map(d=>{const l=a.filter(t=>t.date==d);return `<div class="k"><div class="row"><b>${d==today()?"Hari ini":new Date(d+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short"})}</b><small>${rp(tot(l,"in")-tot(l,"out"))}</small></div>${l.map(t=>{const c=D.categories.find(c=>c.id==t.category);const r=item("tx",t.id,t.type=="move"?"🔁":t.type=="in"?"💰":c?.icon||"🧾",t.note||"(tanpa catatan)",`${t.type=="move"?"→ "+nm("wallets",t.to):c?.name||"Tanpa kategori"} · ${nm("wallets",t.wallet)}${t.by?" · "+t.by.split(" ")[0]:""}`,(t.type=="in"?"+":t.type=="out"?"-":"")+rp(t.amount),t.tags?`<br><small>#${esc(t.tags)}</small>`:"");return sel?`<label class="row"><input type="checkbox" data-sel="${t.id}" ${sel.has(t.id)?"checked":""}><div style="flex:1;pointer-events:none">${r}</div></label>`:r}).join("")}</div>`}).join("")||'<div class="k"><small>Tidak ada transaksi.</small></div>'}
 const stale=w=>!w.checked||Date.now()-new Date(w.checked)>7*864e5;
 function check(id){const w=D.wallets.find(x=>x.id==id),d=$("#dlg");
  d.innerHTML=`<form method="dialog"><b>Cek saldo ${esc(w.name)}</b><p>Di Buddgt: ${rp(bal(w))}</p><label>Saldo asli<input name="real" data-money inputmode="text" required></label><div class="act"><button value="x" formnovalidate>Batal</button><button value="ok">Cocokkan</button></div></form>`;
@@ -192,8 +195,11 @@ theme(get("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"
 $("#theme").onclick=()=>{const t=document.documentElement.dataset.theme=="dark"?"light":"dark";theme(t);put("theme",t)};
 document.addEventListener("click",e=>{if(e.target.closest(".eye"))put("hide",document.body.classList.toggle("hide")?"1":"0")});
 navigator.serviceWorker?.register("/sw.js").catch(()=>{});
-onAuthStateChanged(auth,u=>{unsub.forEach(f=>f());unsub=[];uid=u?.uid;
- for(const k in D)D[k]=[];
- if(!u){$("#nav").innerHTML="";$("#app").innerHTML='<h2>Buddgt</h2><button id="in">Masuk dengan Google</button>';return}
- unsub=Object.keys(D).map(k=>onSnapshot(col(k),s=>{D[k]=s.docs.map(d=>({id:d.id,...d.data()}));render()},x=>alert(x.message)));render()});
+function load(){unsub.forEach(f=>f());unsub=[];for(const k in D)D[k]=[];fw=fc=find="";sel=null;
+ $("#books").hidden=!uid;document.querySelectorAll("[data-book]").forEach(x=>x.classList.toggle("on",x.dataset.book==book));
+ if(!uid){$("#nav").innerHTML="";$("#app").innerHTML='<h2>Buddgt</h2><button id="in">Masuk dengan Google</button>';return}
+ let failed=false;unsub=Object.keys(D).map(k=>onSnapshot(col(k),s=>{D[k]=s.docs.map(d=>({id:d.id,...d.data()}));render()},x=>{if(failed)return;failed=true;
+  if(book=="shared"&&x.code=="permission-denied"){alert("Email ini belum diberi akses ke buku Bersama.");book="me";load()}else alert(x.message)}));render()}
+document.querySelectorAll("[data-book]").forEach(x=>x.onclick=()=>{if(book!=x.dataset.book){book=x.dataset.book;load()}});
+onAuthStateChanged(auth,u=>{uid=u?.uid;book="me";load()});
 </script></html>
