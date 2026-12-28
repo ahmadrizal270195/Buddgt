@@ -85,7 +85,10 @@ function fields(c){const o=(a)=>a.map(x=>[x.id,x.name]);return{
  debts:[["name","Utang ke"],["total","Total utang","number"],["paid","Sudah dibayar","number"],["date","Jatuh tempo","date"]]}[c]}
 const money=v=>{const t=String(v??"").replace(/[^\d,-]/g,""),[i,...f]=t.split(",");return i.replace(/\B(?=(\d{3})+(?!\d))/g,".")+(f.length?","+f.join("").slice(0,2):"")};
 const num=v=>+String(v).replace(/\./g,"").replace(",",".")||0;
+const PRESET={Bank:["BCA","Blu","Mandiri","BNI","BRI","BCA Syariah","Bank Jago","Krom Bank","Permata","Panin","Muamalat","Mega","Bank Jakarta"],"E-Wallet":["GoPay","OVO","DANA","ShopeePay","LinkAja"],Tunai:["Cash"],PayLater:["Shopee PayLater","GoPay Later","Kredivo","Akulaku"],"Kartu Kredit":["Kartu Kredit BCA","Kartu Kredit Mandiri","Kartu Kredit BNI","Kartu Kredit BRI"]};
 function field([k,l,t="text"],v){
+ if(c2=="wallets"&&k=="name"){const known=Object.values(PRESET).flat(),other=!!v.name&&!known.includes(v.name);
+  return `<label>Bank / dompet<select name="name" required><option value="">Pilih…</option>${Object.entries(PRESET).map(([g,a])=>`<optgroup label="${g}">${a.map(n=>`<option ${v.name==n?"selected":""}>${n}</option>`).join("")}</optgroup>`).join("")}<option value="_" ${other?"selected":""}>Lainnya…</option></select></label><input name="other" placeholder="Nama dompet" value="${other?esc(v.name):""}" ${other?"required":"hidden"}>`}
  if(c2=="tx"&&(k=="type"||k=="category"))return `<div>${l}</div><div class="chips">${t.filter(x=>x[0]).map(([a,b])=>`<label><input type="radio" name="${k}" value="${a}" ${(v[k]||(k=="type"?"out":""))==a?"checked":""}><span>${k=="category"?esc(D.categories.find(x=>x.id==a)?.icon||"📁")+" ":""}${esc(b)}</span></label>`).join("")}</div>`;
  if(Array.isArray(t))return `<label>${l}<select name="${k}">${t.map(([a,b])=>`<option value="${a}" ${v[k]==a?"selected":""}>${esc(b)}</option>`).join("")}</select></label>`;
  const req=["note","icon","tags","limit"].includes(k)?"":"required";
@@ -96,8 +99,10 @@ function form(c,id,pre={}){const v={date:today(),...D[c].find(x=>x.id==id),...pr
  let f=fields(c);if(c=="tx")f=["amount","type","category","wallet","to","note","date"].map(k=>f.find(x=>x[0]==k));
  d.innerHTML=`<form method="dialog">${f.map(x=>field(x,v)).join("")}<div class="act"><button value="x" formnovalidate>Batal</button>${id?'<button value="del" formnovalidate>Hapus</button>':""}<button value="ok">Simpan</button></div></form>`;
  d.querySelector("form").onkeydown=e=>{if(e.key=="Enter"){e.preventDefault();d.querySelector("[value=ok]").click()}};
+ if(c=="wallets")d.querySelector("[name=name]").onchange=e=>{const n=e.target.value,o=d.querySelector("[name=other]"),g=Object.keys(PRESET).find(g=>PRESET[g].includes(n));o.hidden=n!="_";o.required=n=="_";if(g)d.querySelector("[name=type]").value=g};
  d.returnValue="";d.onclose=()=>{if(d.returnValue=="del"&&confirm("Hapus data ini?"))deleteDoc(doc(col(c),id));
   if(d.returnValue!="ok")return;const o=Object.fromEntries(new FormData(d.querySelector("form")));
+  if(c=="wallets"){if(o.name=="_")o.name=o.other.trim();delete o.other}
   for(const [k,,t] of fields(c))if(t=="number")o[k]=num(o[k]);
   if(c=="tx")o.category=o.category||"";
   if(c=="tx"&&(!o.wallet||(o.type=="move"&&(!o.to||o.to==o.wallet))))return alert("Lengkapi dompet asal/tujuan.");
