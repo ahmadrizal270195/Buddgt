@@ -46,6 +46,7 @@ nav button{font-size:11.5px;border-radius:99px}nav .plus{flex:0 0 48px;height:48
 .eye{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;background:#fff2;color:#fff;display:grid;place-items:center}
 .ic,.ic.g{background:var(--l);color:var(--t)}
 nav .plus,form button:not([formnovalidate]):not(.eye){background:var(--p)}nav button svg{vertical-align:middle}
+.bdg{position:relative;width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;overflow:hidden}.bdg{border-radius:13px}.bdg img{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:4px;object-fit:contain;background:#fff}
 </style>
 <header><strong>Buddgt</strong><button id="theme" aria-label="Ganti tema">🌓</button></header><main id="app">Memuat…</main><nav id="nav"></nav><dialog id="dlg"></dialog>
 <script>
@@ -109,7 +110,11 @@ function quick(s){if(!D.wallets.length)return alert("Buat dompet dulu.");
 const add=(c,l)=>`<button data-add="${c}">+ ${l}</button>`;
 let mon=today().slice(0,7),find="",fw="";
 const of=m=>ok().filter(t=>!t.adj&&t.date.startsWith(m)),tot=(a,ty)=>sum(a.filter(t=>t.type==ty),t=>+t.amount);
-const item=(c,id,ic,l,sub,v,x="")=>`<div class="row" data-edit="${c}:${id}"><span class="ic">${esc(ic)}</span><div style="flex:1">${esc(l)}<br><small>${esc(sub)}</small>${x}</div><b>${v}</b></div>`;
+// logo diambil langsung dari Wikimedia Commons; urutan penting (yang lebih khusus dulu)
+const LOGO=[[/bcasyariah/,"BCA Syariah.svg"],[/^blu|bcadigital/,"BCA Digital logo.svg"],[/bca/,"Bank Central Asia.svg"],[/mandiri|livin/,"Bank Mandiri logo 2016.svg"],[/bni|wondr/,"Bank Negara Indonesia logo (2004).svg"],[/bri(?!.*syariah)/,"BRI 2025.svg"],[/jago/,"Logo-jago.svg"],[/permata/,"Permata Bank (2024).svg"],[/panin/,"Logo Panin Bank.svg"],[/muamalat/,"Muamalat Logo.png"],[/mega/,"Bank Mega 2013.svg"],[/jakarta|bankdki/,"Bank Jakarta.svg"]];
+const badge=n=>{const w=String(n).trim().split(/\s+/),h=[...String(n).toLowerCase()].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7),f=LOGO.find(([r])=>r.test(String(n).toLowerCase().replace(/[^a-z0-9]/g,"")));
+ return `<span class="bdg" style="background:hsl(${h} 55% 36%)">${esc((w.length>1?w[0][0]+w[1][0]:w[0].slice(0,2)).toUpperCase())}${f?`<img src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f[1])}?width=120" alt="" onerror="this.remove()">`:""}</span>`};
+const item=(c,id,ic,l,sub,v,x="")=>`<div class="row" data-edit="${c}:${id}">${c=="wallets"?badge(l):`<span class="ic">${esc(ic)}</span>`}<div style="flex:1">${esc(l)}<br><small>${esc(sub)}</small>${x}</div><b>${v}</b></div>`;
 const ring=(p,l)=>`<div class="ring" style="background:conic-gradient(var(--p) ${p}%,var(--l) 0)"><span>${l??Math.round(p)+"%"}</span></div>`;
 const head=(t,sub)=>`<h2 style="margin-bottom:0">${t}</h2><small>${sub}</small>`;
 const P={eye:"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6",budget:"M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z",goals:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",wallet:"M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm0 0 13-4v4M16 14h2",invest:"M3 17l6-6 4 4 8-8M15 7h6v6",debts:"M7 7h14l-4-4M17 17H3l4 4",report:"M4 20V10M10 20V4M16 20v-7M22 20H2",tx:"M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",home:"M3 11l9-8 9 8v10h-6v-6H9v6H3z"};
