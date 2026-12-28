@@ -15,15 +15,23 @@ nav button{flex:1;background:none;color:var(--m);font-size:12px;padding:8px 4px}
 dialog{border:0;border-radius:14px;background:var(--c);color:var(--t);width:min(90%,400px)}dialog input,dialog select{width:100%;box-sizing:border-box;margin:4px 0 8px}
 </style>
 <main id="app">Memuat…</main><nav id="nav"></nav><dialog id="dlg"></dialog>
+<script>
+function fail(m){const a=document.getElementById("app");if(a.textContent.startsWith("Memuat"))a.textContent=m}
+if(location.protocol=="file:")fail("Halaman ini tidak bisa dibuka langsung dari file. Buka lewat alamat Vercel.");
+setTimeout(()=>fail("Gagal memuat. Cek koneksi internet, lalu muat ulang."),12000);
+</script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,doc,addDoc,setDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import {config} from "./firebase-config.js";
-const fb=initializeApp(config),auth=getAuth(fb),db=getFirestore(fb);
+const stop=m=>{$("#app").innerHTML="<h2>Buddgt</h2><p>"+m+"</p>";throw new Error(m)};
+const raw=await fetch("./firebase-config.js",{cache:"no-store"}).then(r=>r.ok?r.text():"");
+const config=Object.fromEntries(["apiKey","authDomain","projectId","appId"].map(k=>[k,raw.match(new RegExp(k+`["']?\\s*:\\s*["']([^"']+)`))?.[1]]));
 const $=s=>document.querySelector(s),rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID"),sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const today=()=>new Date().toLocaleDateString("sv");
+if(Object.values(config).some(v=>!v||v.startsWith("ISI")))stop("Config Firebase belum diisi atau tidak lengkap. Isi firebase-config.js (apiKey, authDomain, projectId, appId), commit ke GitHub, lalu tunggu Vercel selesai deploy.");
+const fb=initializeApp(config),auth=getAuth(fb),db=getFirestore(fb);
 const D={wallets:[],categories:[],tx:[],goals:[],assets:[]};let uid,tab="home",unsub=[];
 const col=n=>collection(db,"users",uid,n);
 const bar=(a,b)=>`<div class="bar"><i style="width:${b?Math.max(0,Math.min(100,a/b*100)):0}%"></i></div>`;
