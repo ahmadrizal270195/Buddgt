@@ -1,7 +1,7 @@
-<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Buddgt</title>
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f5f56"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Buddgt</title>
 <style>
 :root{--bg:#f3f6f5;--c:#fff;--t:#14201e;--m:#667571;--p:#0f5f56;--l:#dcefe9;--r:#b42318}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1716;--c:#19241f;--t:#eaf2ef;--m:#93a39f;--p:#2a9d8f;--l:#213a35;--r:#ff8a80;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1716;--c:#19241f;--t:#eaf2ef;--m:#93a39f;--p:#2a9d8f;--l:#213a35;--r:#ff8a80;color-scheme:dark}
 body{font:15px system-ui,sans-serif;background:var(--bg);color:var(--t);max-width:520px;margin:auto;padding:16px 16px 90px}
 .k{background:var(--c);border-radius:14px;padding:14px;margin:10px 0}.hero{background:var(--p);color:#fff}
 .big{font-size:28px;font-weight:700}small{color:var(--m)}.hero small{color:#fff}
@@ -18,8 +18,16 @@ dialog{border:0;border-radius:14px;background:var(--c);color:var(--t);width:min(
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two .k{margin:0}.menu{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;text-align:center;font-size:12px;cursor:pointer}.menu .ic{margin:0 auto 4px}
 .ring{width:64px;height:64px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px}.ring span{width:50px;height:50px;border-radius:50%;background:var(--c);display:grid;place-items:center}
 .cal div.now{outline:2px solid var(--p)}nav .plus{background:var(--p);color:#fff;font-size:22px}input[name=find],.f{width:100%;box-sizing:border-box;margin:4px 0}
+body{padding:calc(12px + env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom))}nav{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+button{min-height:44px;touch-action:manipulation}input,select{font-size:16px}
+header{display:flex;justify-content:flex-end;gap:8px}header button{background:var(--c);color:var(--t);width:44px;padding:0;border-radius:50%}
+.hide .big,.hide #app b{filter:blur(7px)}.hide .cal div{color:transparent}
+dialog{margin:auto auto 0;width:100%;max-width:520px;max-height:88dvh;box-sizing:border-box;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}dialog::backdrop{background:#0008}
+dialog input[data-money]{font-size:28px;font-weight:700}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.chips input{position:absolute;opacity:0;width:1px}
+.chips span{display:block;padding:9px 12px;border:1px solid var(--l);border-radius:99px}.chips :checked+span{background:var(--p);color:#fff}.chips :focus-visible+span{outline:2px solid var(--t)}
+.act{position:sticky;bottom:-18px;background:var(--c);padding:8px 0;display:flex;gap:8px}.act button{flex:1}
 </style>
-<main id="app">Memuat…</main><nav id="nav"></nav><dialog id="dlg"></dialog>
+<header><button id="eye" aria-label="Sembunyikan saldo">👁️</button><button id="theme" aria-label="Ganti tema">🌓</button></header><main id="app">Memuat…</main><nav id="nav"></nav><dialog id="dlg"></dialog>
 <script>
 function fail(m){const a=document.getElementById("app");if(a.textContent.startsWith("Memuat"))a.textContent=m}
 if(location.protocol=="file:")fail("Halaman ini tidak bisa dibuka langsung dari file. Buka lewat alamat Vercel.");
@@ -28,7 +36,7 @@ setTimeout(()=>fail("Gagal memuat. Cek koneksi internet, lalu muat ulang."),1200
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,doc,addDoc,setDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,addDoc,setDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const stop=m=>{$("#app").innerHTML="<h2>Buddgt</h2><p>"+m+"</p>";throw new Error(m)};
 const raw=await fetch("./firebase-config.js",{cache:"no-store"}).then(r=>r.ok?r.text():"");
 const config=Object.fromEntries(["apiKey","authDomain","projectId","appId"].map(k=>[k,raw.match(new RegExp(k+`["']?\\s*:\\s*["']([^"']+)`))?.[1]]));
@@ -36,7 +44,7 @@ const $=s=>document.querySelector(s),rp=n=>"Rp"+Math.round(n).toLocaleString("id
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const today=()=>new Date().toLocaleDateString("sv");
 if(Object.values(config).some(v=>!v||v.startsWith("ISI")))stop("Config Firebase belum diisi atau tidak lengkap. Isi firebase-config.js (apiKey, authDomain, projectId, appId), commit ke GitHub, lalu tunggu Vercel selesai deploy.");
-const fb=initializeApp(config),auth=getAuth(fb),db=getFirestore(fb);
+const fb=initializeApp(config),auth=getAuth(fb),db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 const D={wallets:[],categories:[],tx:[],goals:[],assets:[],invest:[],debts:[]};let uid,tab="home",unsub=[];
 const col=n=>collection(db,"users",uid,n);
 const bar=(a,b)=>`<div class="bar"><i style="width:${b?Math.max(0,Math.min(100,a/b*100)):0}%"></i></div>`;
@@ -53,11 +61,23 @@ function fields(c){const o=(a)=>a.map(x=>[x.id,x.name]);return{
  assets:[["name","Nama aset"],["value","Nilai","number"]],
  invest:[["name","Nama investasi"],["cost","Modal","number"],["value","Nilai sekarang","number"]],
  debts:[["name","Utang ke"],["total","Total utang","number"],["paid","Sudah dibayar","number"],["date","Jatuh tempo","date"]]}[c]}
-function form(c,id,pre={}){const v={date:today(),...D[c].find(x=>x.id==id),...pre},d=$("#dlg");
- d.innerHTML=`<form method="dialog">${fields(c).map(([k,l,t="text"])=>`<label>${l}${Array.isArray(t)?`<select name="${k}">${t.map(([a,b])=>`<option value="${a}" ${v[k]==a?"selected":""}>${esc(b)}</option>`).join("")}</select>`:`<input name="${k}" type="${t}" step="any" value="${esc(v[k])}" ${k=="note"||k=="icon"?"":"required"}>`}</label>`).join("")}<button value="ok">Simpan</button> <button value="x" formnovalidate>Batal</button> ${id?'<button value="del" formnovalidate>Hapus</button>':""}</form>`;
+const money=v=>{const t=String(v??"").replace(/[^\d,-]/g,""),[i,...f]=t.split(",");return i.replace(/\B(?=(\d{3})+(?!\d))/g,".")+(f.length?","+f.join("").slice(0,2):"")};
+const num=v=>+String(v).replace(/\./g,"").replace(",",".")||0;
+function field([k,l,t="text"],v){
+ if(c2=="tx"&&(k=="type"||k=="category"))return `<div>${l}</div><div class="chips">${t.filter(x=>x[0]).map(([a,b])=>`<label><input type="radio" name="${k}" value="${a}" ${(v[k]||(k=="type"?"out":""))==a?"checked":""}><span>${k=="category"?esc(D.categories.find(x=>x.id==a)?.icon||"📁")+" ":""}${esc(b)}</span></label>`).join("")}</div>`;
+ if(Array.isArray(t))return `<label>${l}<select name="${k}">${t.map(([a,b])=>`<option value="${a}" ${v[k]==a?"selected":""}>${esc(b)}</option>`).join("")}</select></label>`;
+ const req=k=="note"||k=="icon"?"":"required";
+ if(t=="number")return `<label>${l}<input name="${k}" data-money inputmode="${k=="opening"?"text":"decimal"}" autocomplete="off" value="${v[k]==null?"":money(String(v[k]).replace(".",","))}" ${req}></label>`;
+ return `<label>${l}<input name="${k}" type="${t}" value="${esc(v[k])}" ${req}></label>`}
+let c2;
+function form(c,id,pre={}){const v={date:today(),...D[c].find(x=>x.id==id),...pre},d=$("#dlg");c2=c;
+ let f=fields(c);if(c=="tx")f=["amount","type","category","wallet","to","note","date"].map(k=>f.find(x=>x[0]==k));
+ d.innerHTML=`<form method="dialog">${f.map(x=>field(x,v)).join("")}<div class="act"><button value="x" formnovalidate>Batal</button>${id?'<button value="del" formnovalidate>Hapus</button>':""}<button value="ok">Simpan</button></div></form>`;
+ d.querySelector("form").onkeydown=e=>{if(e.key=="Enter"){e.preventDefault();d.querySelector("[value=ok]").click()}};
  d.returnValue="";d.onclose=()=>{if(d.returnValue=="del"&&confirm("Hapus data ini?"))deleteDoc(doc(col(c),id));
   if(d.returnValue!="ok")return;const o=Object.fromEntries(new FormData(d.querySelector("form")));
-  for(const [k,,t] of fields(c))if(t=="number")o[k]=+o[k];
+  for(const [k,,t] of fields(c))if(t=="number")o[k]=num(o[k]);
+  if(c=="tx")o.category=o.category||"";
   if(c=="tx"&&(!o.wallet||(o.type=="move"&&(!o.to||o.to==o.wallet))))return alert("Lengkapi dompet asal/tujuan.");
   id?setDoc(doc(col(c),id),o):addDoc(col(c),o)};d.showModal()}
 function quick(s){if(!D.wallets.length)return alert("Buat dompet dulu.");
@@ -106,13 +126,19 @@ report(){const [y,mm]=mon.split("-"),prev=new Date(y,mm-2,1).toLocaleDateString(
  <div class="k"><b>Ke mana uangmu</b>${[...D.categories,{id:"",name:"Tanpa kategori"}].map(c=>[c.name,sum(m.filter(t=>t.type=="out"&&t.category==c.id),t=>+t.amount)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<p>${esc(n)} — ${rp(v)}</p>${bar(v,o)}`).join("")}</div><button id="csv">Unduh CSV</button> <button id="out">Keluar</button>`}};
 function render(){if(!uid)return;$("#app").innerHTML=views[tab]();
  $("#nav").innerHTML=[["home","Beranda"],["wallet","Aset"],["+","+"],["tx","Transaksi"],["report","Laporan"]].map(([k,l])=>k=="+"?'<button class="plus" data-add="tx">+</button>':`<button data-tab="${k}" class="${k==tab?"on":""}">${l}</button>`).join("")}
-document.oninput=e=>{if(e.target.name=="find"){find=e.target.value;$("#list").innerHTML=txList()}else if(e.target.id=="fw"){fw=e.target.value;$("#list").innerHTML=txList()}};
+document.oninput=e=>{if("money" in e.target.dataset){e.target.value=money(e.target.value);return}if(e.target.name=="find"){find=e.target.value;$("#list").innerHTML=txList()}else if(e.target.id=="fw"){fw=e.target.value;$("#list").innerHTML=txList()}};
 document.onclick=e=>{const t=e.target.closest("[data-mon],[data-tab],[data-add],[data-edit],#csv,#out,#in");if(!t)return;const d=t.dataset;
  if(d.mon){const [y,m]=mon.split("-");mon=new Date(y,+m-1+ +d.mon,1).toLocaleDateString("sv").slice(0,7);render()}else if(d.tab){tab=d.tab;render()}else if(d.add)form(d.add);else if(d.edit)form(...d.edit.split(":"));
  else if(t.id=="in")signInWithPopup(auth,new GoogleAuthProvider()).catch(x=>alert(x.message));else if(t.id=="out")signOut(auth);
  else{const q=v=>`"${String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')}"`,a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([["Tanggal,Tipe,Catatan,Nominal,Dompet,Kategori",...D.tx.map(t=>[t.date,t.type,t.note,t.amount,nm("wallets",t.wallet),nm("categories",t.category)].map(q).join(","))].join("\n")]));a.download="transaksi.csv";a.click()}};
 document.onsubmit=e=>{if(e.target.id=="quick"){e.preventDefault();quick(e.target.q.value);e.target.reset()}};
+const theme=t=>document.documentElement.dataset.theme=t;
+const get=k=>{try{return localStorage[k]}catch{}},put=(k,v)=>{try{localStorage[k]=v}catch{}};
+theme(get("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));document.body.classList.toggle("hide",get("hide")=="1");
+$("#theme").onclick=()=>{const t=document.documentElement.dataset.theme=="dark"?"light":"dark";theme(t);put("theme",t)};
+$("#eye").onclick=()=>put("hide",document.body.classList.toggle("hide")?"1":"0");
+navigator.serviceWorker?.register("/sw.js").catch(()=>{});
 onAuthStateChanged(auth,u=>{unsub.forEach(f=>f());unsub=[];uid=u?.uid;
  for(const k in D)D[k]=[];
  if(!u){$("#nav").innerHTML="";$("#app").innerHTML='<h2>Buddgt</h2><button id="in">Masuk dengan Google</button>';return}
