@@ -147,7 +147,7 @@ const DEF=[["Internet","🌐","needs"],["Transportasi","🚌","needs"],["Makan",
 const views={
 home(){const m=of(today().slice(0,7)),n=new Date(),dd=n.getDate(),days=new Date(n.getFullYear(),n.getMonth()+1,0).getDate(),td=m.filter(t=>t.date==today());
  const B=budgetOf("needs")+budgetOf("wants"),used=a=>spentIn(a,"needs")+spentIn(a,"wants"),off=(new Date(n.getFullYear(),n.getMonth(),1).getDay()+6)%7;
- return head("Dashboard","Halo, "+esc(auth.currentUser?.displayName||""))+
+ return head("Dashboard","Halo, "+esc((auth.currentUser?.displayName||"").toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase())))+
  (D.tx.some(t=>t.pending)?`<div class="k row" data-tab="review"><b>📥 ${D.tx.filter(t=>t.pending).length} transaksi menunggu tinjauan</b><b>›</b></div>`:"")+
  hero("Sisa budget hari ini",rp((B-used(m.filter(t=>t.date<today())))/(days-dd+1)-used(td)),`<div class="two"><div>Pemasukan<br><b>${rp(tot(td,"in"))}</b></div><div>Pengeluaran<br><b>${rp(tot(td,"out"))}</b></div></div>`)+
  `<div class="k"><form id="quick"><input name="q" class="f" placeholder="mie ayam 25k, es teh 5k pake blu"><button>Catat cepat</button></form></div>
