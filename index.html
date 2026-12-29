@@ -111,11 +111,13 @@ function form(c,id,pre={}){const v={date:today(),...D[c].find(x=>x.id==id),...pr
   if(c=="tx")o.category=o.category||"";
   if(c=="tx"&&(!o.wallet||(o.type=="move"&&(!o.to||o.to==o.wallet))))return alert("Lengkapi dompet asal/tujuan.");
   if(id){const {id:_,...old}=D[c].find(x=>x.id==id)||{};setDoc(doc(col(c),id),{...old,...o,...(c=="tx"?{pending:false}:{})})}else addDoc(col(c),o)};d.showModal()}
+function parse(s){return [...s.replace(/(semua )?pake .*$/i,"").matchAll(/(.+?)\s+(\d[\d.,]*\s*(?:ribu|rb|k|juta|jt)|\d{1,3}(?:\.\d{3})+|\d{3,})(?=[\s,]|$)/gi)].map(m=>{
+ const u=m[2].match(/[a-z]+$/i)?.[0].toLowerCase(),n=m[2].replace(/[a-z\s]+$/i,"");
+ return [0,m[1].replace(/^[\s,]+|^dan\s+/gi,"").trim(),u?Math.round(parseFloat(n.replace(",","."))*(u[0]=="j"?1e6:1e3)):+n.replace(/\./g,"").replace(",",".")]})}
 function quick(s){if(!D.wallets.length)return alert("Buat dompet dulu.");
  const w=D.wallets.find(w=>s.toLowerCase().includes("pake "+w.name.toLowerCase()))||D.wallets[0];
- for(const p of s.replace(/(semua )?pake .*$/i,"").split(/,\s+/)){const m=p.match(/(.+?)\s+([\d.,]+)\s*(k|rb|jt)?\s*$/i);if(!m)continue;
-  const u=(m[3]||"").toLowerCase(),a=u?parseFloat(m[2].replace(",","."))*(u=="jt"?1e6:1e3):+m[2].replace(/\./g,"").replace(",",".");
-  addDoc(col("tx"),{type:"out",note:m[1].trim(),amount:a,date:today(),wallet:w.id,to:"",pending:true,category:ok().find(t=>(t.note||"").toLowerCase()==m[1].trim().toLowerCase())?.category||""})}}
+ for(const m of parse(s)){
+  addDoc(col("tx"),{type:"out",note:m[1].trim(),amount:m[2],date:today(),wallet:w.id,to:"",pending:true,category:ok().find(t=>(t.note||"").toLowerCase()==m[1].trim().toLowerCase())?.category||""})}}
 const add=(c,l)=>`<button class="addbtn" data-add="${c}"><i>+</i>Tambah ${l}</button>`;
 let mon=today().slice(0,7),find="",fw="";
 const of=m=>ok().filter(t=>!t.adj&&t.date.startsWith(m)),tot=(a,ty)=>sum(a.filter(t=>t.type==ty),t=>+t.amount);
@@ -150,7 +152,7 @@ home(){const m=of(today().slice(0,7)),n=new Date(),dd=n.getDate(),days=new Date(
  return head("Dashboard","Halo, "+esc((auth.currentUser?.displayName||"").toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase())))+
  (D.tx.some(t=>t.pending)?`<div class="k row" data-tab="review"><b>📥 ${D.tx.filter(t=>t.pending).length} transaksi menunggu tinjauan</b><b>›</b></div>`:"")+
  hero("Sisa budget hari ini",rp((B-used(m.filter(t=>t.date<today())))/(days-dd+1)-used(td)),`<div class="two"><div>Pemasukan<br><b>${rp(tot(td,"in"))}</b></div><div>Pengeluaran<br><b>${rp(tot(td,"out"))}</b></div></div>`)+
- `<div class="k"><form id="quick"><input name="q" class="f" placeholder="mie ayam 25k, es teh 5k pake blu"><button>Catat cepat</button></form></div>
+ `<div class="k"><form id="quick"><input name="q" class="f" placeholder="minum 5k bensin 20k makan 15k"><button>Catat cepat</button></form></div>
  <div class="k menu">${[["budget","Budget"],["goals","Goals"],["wallet","Aset"],["invest","Investasi"],["debts","Utang"],["report","Laporan"],["tx","Transaksi"]].map(([k,l])=>`<div data-tab="${k}"><span class="ic g">${svg(k)}</span>${l}</div>`).join("")}</div>
  <div class="k"><div class="row">${ring(dd/days*100,dd)}<div style="flex:1"><b>Progres pengeluaran</b><br><small>Hari ${dd} dari ${days}</small></div></div>${["needs","wants","saving"].map(g=>{const u=spentIn(m,g),x=budgetOf(g);return `<p>${G[g]} <small style="float:right">${x?Math.round(u/x*100):0}%</small></p>${bar(u,x)}`}).join("")}</div>
  <div class="k"><b>Aktivitas bulan ini</b><div class="cal">${["Sn","Sl","Rb","Km","Jm","Sb","Mg"].map(x=>`<small>${x}</small>`).join("")}${"<span></span>".repeat(off)}${Array.from({length:days},(_,i)=>{const l=m.filter(t=>+t.date.slice(8)==i+1),v=tot(l,"in")-tot(l,"out");return `<div class="${i+1==dd?"now":""}">${i+1}<br>${v?short(v):""}</div>`}).join("")}</div></div>`},
