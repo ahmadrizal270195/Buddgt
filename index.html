@@ -45,12 +45,14 @@ nav button{font-size:11.5px;border-radius:99px}nav .plus{flex:0 0 48px;height:48
 .hero{background:linear-gradient(135deg,#0f766e,#0a3d37);box-shadow:0 8px 20px #0f5f5633}
 .eye{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;background:#fff2;color:#fff;display:grid;place-items:center}
 .ic,.ic.g{background:var(--l);color:var(--t)}
-nav .plus,form button:not([formnovalidate]):not(.eye){background:var(--p)}nav button svg{vertical-align:middle}
+nav .plus,form button:not([formnovalidate]):not(.eye):not([data-goal]){background:var(--p)}nav button svg{vertical-align:middle}
 .bdg{position:relative;width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;overflow:hidden}.bdg{border-radius:13px}.bdg img{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:4px;object-fit:contain}
 .addbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin-top:10px;background:transparent;color:var(--p);border:1.5px dashed var(--p);border-radius:16px;font-size:15px}
 .addbtn i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--p);color:#fff;font-style:normal;font-size:18px;line-height:1}
 .addbtn:active{background:var(--l)}
 button[data-check]{display:block;margin:6px 0 2px auto;min-height:36px;padding:6px 14px;border-radius:99px;background:var(--l);color:var(--t);font-size:13px}
+.preset{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.preset button{background:var(--c);color:var(--t);border:1px solid var(--l);padding:8px 2px;font-size:11.5px;line-height:1.25}.preset span{display:block;font-size:24px}.preset button.on{background:var(--l);border-color:var(--p)}
 </style>
 <header><img src="icon-192.png" alt="" width="34" height="34" style="border-radius:9px;margin-right:8px"><strong>Buddgt</strong><button id="theme" aria-label="Ganti tema">🌓</button></header><main id="app">Memuat…</main><nav id="nav"></nav><dialog id="dlg"></dialog>
 <script>
@@ -83,13 +85,15 @@ function fields(c){const o=(a)=>a.map(x=>[x.id,x.name]);return{
  tx:[["type","Tipe",[["out","Pengeluaran"],["in","Pemasukan"],["move","Transfer"]]],["admin","Biaya admin (opsional)","number"],["note","Catatan"],["tags","Tag (pisahkan dengan koma)"],["amount","Nominal","number"],["date","Tanggal","date"],["wallet","Dompet",o(D.wallets)],["to","Ke dompet (khusus transfer)",[["","-"],...o(D.wallets)]],["category","Kategori",[["","-"],...o(D.categories)]]],
  wallets:[["name","Nama"],["type","Jenis",["Bank","E-Wallet","Tunai","PayLater","Kartu Kredit"].map(x=>[x,x])],["opening","Saldo awal (utang: minus)","number"],["limit","Limit (PayLater / kartu kredit)","number"]],
  categories:[["name","Nama"],["icon","Ikon (emoji)"],["group","Kategori",Object.entries(G)],["budget","Anggaran per bulan","number"]],
- goals:[["name","Nama goal"],["target","Target","number"],["saved","Terkumpul","number"],["date","Tenggat","date"]],
+ goals:[["name","Nama goal"],["icon","Ikon (emoji)"],["target","Target","number"],["saved","Terkumpul","number"],["date","Tenggat","date"]],
  assets:[["name","Nama aset"],["value","Nilai","number"]],
  invest:[["name","Nama investasi"],["cost","Modal","number"],["value","Nilai sekarang","number"]],
  debts:[["name","Utang ke"],["total","Total utang","number"],["paid","Sudah dibayar","number"],["date","Jatuh tempo","date"]]}[c]}
 const money=v=>{const t=String(v??"").replace(/[^\d,-]/g,""),[i,...f]=t.split(",");return i.replace(/\B(?=(\d{3})+(?!\d))/g,".")+(f.length?","+f.join("").slice(0,2):"")};
 const num=v=>+String(v).replace(/\./g,"").replace(",",".")||0;
 const PRESET={Bank:["BCA","Blu","Mandiri","BNI","BRI","BCA Syariah","Bank Jago","Krom Bank","Permata","Panin","Muamalat","Mega","Bank Jakarta"],"E-Wallet":["GoPay","OVO","DANA","ShopeePay","LinkAja"],Tunai:["Cash"],PayLater:["Shopee PayLater","GoPay Later","Kredivo","Akulaku"],"Kartu Kredit":["Kartu Kredit BCA","Kartu Kredit Mandiri","Kartu Kredit BNI","Kartu Kredit BRI"]};
+const GOALS=[["🏠","Rumah"],["🚗","Kendaraan"],["🕋","Ibadah"],["✈️","Liburan"],["🛟","Dana Darurat"],["🎓","Pendidikan"],["💍","Pernikahan"],["📱","Gadget"]];
+const perMonth=g=>{const n=new Date(),d=new Date(g.date),m=Math.max(1,(d.getFullYear()-n.getFullYear())*12+d.getMonth()-n.getMonth()),r=g.target-g.saved;return r>0?"Sisihkan "+rp(Math.ceil(r/m))+" per bulan":"Tercapai 🎉"};
 function field([k,l,t="text"],v){
  if(c2=="wallets"&&k=="name"){const known=Object.values(PRESET).flat(),other=!!v.name&&!known.includes(v.name);
   return `<label>Bank / dompet<select name="name" required><option value="">Pilih…</option>${Object.entries(PRESET).map(([g,a])=>`<optgroup label="${g}">${a.map(n=>`<option ${v.name==n?"selected":""}>${n}</option>`).join("")}</optgroup>`).join("")}<option value="_" ${other?"selected":""}>Lainnya…</option></select></label><input name="other" placeholder="Nama dompet" value="${other?esc(v.name):""}" ${other?"required":"hidden"}>`}
@@ -101,7 +105,8 @@ function field([k,l,t="text"],v){
 let c2;
 function form(c,id,pre={}){const v={date:today(),...D[c].find(x=>x.id==id),...pre},d=$("#dlg");c2=c;
  let f=fields(c);if(c=="tx")f=["amount","type","category","wallet","to",...(id?[]:["admin"]),"note","date"].map(k=>f.find(x=>x[0]==k));
- d.innerHTML=`<form method="dialog">${f.map(x=>field(x,v)).join("")}<div class="act"><button value="x" formnovalidate>Batal</button>${id?'<button value="del" formnovalidate>Hapus</button>':""}<button value="ok">Simpan</button></div></form>`;
+ d.innerHTML=`<form method="dialog">${c=="goals"?`<div class="preset">${GOALS.map(([i,n])=>`<button type="button" data-goal="${n}" data-icon="${i}"><span>${i}</span>${n}</button>`).join("")}</div>`:""}${f.map(x=>field(x,v)).join("")}<div class="act"><button value="x" formnovalidate>Batal</button>${id?'<button value="del" formnovalidate>Hapus</button>':""}<button value="ok">Simpan</button></div></form>`;
+ d.querySelectorAll("[data-goal]").forEach(b=>b.onclick=()=>{d.querySelector("[name=name]").value=b.dataset.goal;d.querySelector("[name=icon]").value=b.dataset.icon;d.querySelectorAll("[data-goal]").forEach(x=>x.classList.toggle("on",x==b))});
  d.querySelector("form").onkeydown=e=>{if(e.key=="Enter"){e.preventDefault();d.querySelector("[value=ok]").click()}};
  if(c=="wallets")d.querySelector("[name=name]").onchange=e=>{const n=e.target.value,o=d.querySelector("[name=other]"),g=Object.keys(PRESET).find(g=>PRESET[g].includes(n));o.hidden=n!="_";o.required=n=="_";if(g)d.querySelector("[name=type]").value=g};
  d.returnValue="";d.onclose=()=>{if(d.returnValue=="del"&&confirm("Hapus data ini?"))deleteDoc(doc(col(c),id));
@@ -169,7 +174,7 @@ wallet(){const w=sum(D.wallets,bal),inv=sum(D.invest,x=>+x.value),fx=sum(D.asset
 review:()=>head("Tinjauan","Setujui atau buang")+(D.tx.filter(t=>t.pending).map(t=>`<div class="k">${item("tx",t.id,"📥",t.note,nm("wallets",t.wallet)+" · "+nm("categories",t.category)+" · "+t.date,rp(t.amount))}<p><button data-yes="${t.id}">Setujui</button> <button data-no="${t.id}">Buang</button></p></div>`).join("")||'<div class="k"><small>Antrean kosong.</small></div>'),
 tx:()=>head("Transaksi","Uangmu lari ke mana aja?")+`<input name="find" placeholder="Cari catatan atau tag…" value="${esc(find)}"><select class="f" id="ft">${[["","Semua waktu"],["7","7 hari terakhir"],["m","Bulan ini"],["l","Bulan lalu"]].map(([v,l])=>`<option value="${v}" ${v==ft?"selected":""}>${l}</option>`).join("")}</select><select class="f" id="fc"><option value="">Semua kategori</option>${D.categories.map(c=>`<option value="${c.id}" ${c.id==fc?"selected":""}>${esc(c.name)}</option>`).join("")}</select><select class="f" id="fw"><option value="">Semua dompet</option>${D.wallets.map(w=>`<option value="${w.id}" ${w.id==fw?"selected":""}>${esc(w.name)}</option>`).join("")}</select><p><button id="pick">${sel?"Selesai":"Pilih banyak"}</button> ${sel?'<button id="delsel">Hapus terpilih</button>':""}</p><div id="list">${txList()}</div>`,
 budget(){const m=of(today().slice(0,7));return head("Budget","Anggaran bulan ini")+(D.categories.length?"":'<p><button id="def">Isi kategori bawaan</button></p>')+["needs","wants","saving","income"].map(g=>`<div class="k"><div class="row"><b>${G[g]}</b><b>${rp(budgetOf(g)-spentIn(m,g))}<br><small>sisa dari ${rp(budgetOf(g))}</small></b></div>${g=="income"?"":bar(spentIn(m,g),budgetOf(g))}${D.categories.filter(c=>c.group==g).map(c=>{const u=sum(m.filter(t=>t.category==c.id),t=>+t.amount);return item("categories",c.id,c.icon||"📁",c.name,`Terpakai ${rp(u)} dari ${rp(c.budget)}`,rp(c.budget-u),bar(u,c.budget))}).join("")}</div>`).join("")+add("categories","Subkategori")},
-goals:()=>head("Goals","Mimpi besar, mulai dari recehan.")+D.goals.map(g=>`<div class="k row" data-edit="goals:${g.id}">${ring(Math.min(100,g.saved/g.target*100||0))}<div style="flex:1"><b>${esc(g.name)}</b><br>${rp(g.saved)}<br><small>dari ${rp(g.target)} · ${g.date}</small></div></div>`).join("")+add("goals","Goal"),
+goals:()=>head("Goals","Mimpi besar, mulai dari recehan.")+D.goals.map(g=>`<div class="k row" data-edit="goals:${g.id}">${ring(Math.min(100,g.saved/g.target*100||0))}<div style="flex:1"><b>${esc(g.icon||"🎯")} ${esc(g.name)}</b><br>${rp(g.saved)}<br><small>dari ${rp(g.target)} · ${g.date}</small><br><small>${perMonth(g)}</small></div></div>`).join("")+add("goals","Goal"),
 invest:()=>head("Investasi","Nilai portofolio")+hero("Total nilai",rp(sum(D.invest,x=>+x.value)),"Untung/rugi "+rp(sum(D.invest,x=>x.value-x.cost)))+`<div class="k">${D.invest.map(x=>item("invest",x.id,"📈",x.name,"Modal "+rp(x.cost),rp(x.value))).join("")}${add("invest","Investasi")}</div>`,
 debts:()=>head("Utang","Pantau sampai lunas")+hero("Sisa utang",rp(sum(D.debts,x=>x.total-x.paid)))+`<div class="k">${D.debts.map(x=>item("debts",x.id,"🤝",x.name,"Jatuh tempo "+x.date,rp(x.total-x.paid),bar(x.paid,x.total))).join("")}${add("debts","Utang")}</div>`,
 report(){const [y,mm]=mon.split("-"),prev=new Date(y,mm-2,1).toLocaleDateString("sv").slice(0,7),m=of(mon),p=of(prev),i=tot(m,"in"),o=tot(m,"out");
